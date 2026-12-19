@@ -208,3 +208,25 @@ These are point-in-time observations and must be refreshed before subsequent wor
 ## Priority and sequencing
 
 P0 gates block any production remote-access release. P1 features must not weaken P0 controls. P2 commercial integrations follow stable tenant, device and entitlement models. Work may proceed in parallel only when contracts and dependencies are stable and ownership is explicit.
+
+## Phase 0 security decision closure — roadmap gates
+
+The following decisions are now specified in the integration specification and threat model. They remain design-only until implemented and tested.
+
+| Gate | Normative decision | Implementation evidence required |
+|---|---|---|
+| Local consent | Authenticated interactive OS user, trusted local prompt, device/user/session/capability-bound one-time grant; Linux SO_PEERCRED, Windows named-pipe DACL plus token/session validation | Platform trust-boundary tests; spoofing and non-interactive-session negative tests |
+| Ownership | Immutable tenant and organization per enrollment; transfer requires quarantine, revoke, retire and fresh enrollment/key | DB constraints, authorization tests, transfer race and stale-token tests |
+| Offline authority | Maximum 15-minute signed lease; read-only local diagnostics only; monotonic time plus rollback detection; fail closed on reboot/expiry/uncertainty | Clock/lease/revocation/reconnect tests |
+| Egress / SSRF | Admin-provisioned exact destinations; DNS A/AAAA validation and per-connection pinning; no redirects; private ranges only for explicit on-prem endpoints | DNS rebinding, redirect, proxy, metadata and dual-stack tests |
+| Break-glass | No MFA bypass; two-person approval; phishing-resistant MFA; 15-minute scope; immutable audit and post-incident review | Recovery runbook, approval workflow tests, audit evidence |
+
+### Phase 1 entry criteria (all mandatory)
+1. Independent architecture/security reviewer accepts revised Phase 0 documents on exact final commit.
+2. PR #3/#5 dependency chain is reconciled with current main, all intended changes retained, and exact-head CI/security checks pass.
+3. Active ruleset read-back confirms required CI contexts, CODEOWNERS review and approval policy; unavailable settings are not treated as verified.
+4. Credential remediation/audit for historical reviewer credentials is complete.
+5. Threat-model controls are translated into testable implementation requirements and owners.
+6. No runtime capability outside explicitly approved Phase 1 scope is implemented.
+
+Until every criterion is evidenced, Phase 1 status remains BLOCKED and no production deployment is authorized.
