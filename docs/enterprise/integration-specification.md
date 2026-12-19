@@ -213,3 +213,46 @@ No transport technology is selected by this specification. Evaluate viable proto
 - Payment processing or live billing activation.
 - Unattended access or recording.
 - Compliance certification claims.
+
+## Normative security addendum — consent, ownership, offline and egress
+
+The following requirements resolve the Phase 0 design gaps and are normative for future implementation. They do not authorize Phase 1 runtime work.
+
+### 7.1 Local consent principal and authenticated consent channel
+The consent principal is the authenticated interactive OS user session on the enrolled target device. Agent service identity, MCP host identity, remote operator identity, browser identity, and local process presence are not consent principals.
+
+A trusted local prompt must display operator identity, purpose, requested capability set, duration and explicit deny/approve controls. Approval is one-time and bound to device key, local user SID/UID and OS session ID, session nonce, operator identity, exact capability set and expiry. Any mismatch invalidates approval. If identity or trusted UI cannot be established, deny by default.
+
+Linux IPC uses Unix-domain socket peer credentials (SO_PEERCRED) and restrictive filesystem permissions. Windows IPC uses a named pipe with restrictive DACL and validation of caller token, user SID and interactive session ID. Remote/service sessions cannot impersonate the interactive user. Platform-specific trust-boundary tests are required before implementation.
+
+### 5.1 Immutable tenant/organization ownership and transfer
+- Each device enrollment is bound to exactly one immutable tenant and one organization. Each connector credential is bound to exactly one tenant and one organization; a connector cannot span tenants.
+- Organization transfer is not an in-place field update. Quarantine device, revoke grants and connector credentials, retire old enrollment, create a one-time destination invitation, generate new device key material, prove possession, and issue new credentials.
+- Revoke old access before enabling new ownership. Any partial failure leaves device quarantined. A tenant transfer requires decommissioning and fresh enrollment under destination tenant; tenant IDs are never reassigned.
+- Preserve historical audit records in original tenant. Destination tenant receives only explicitly approved transfer metadata.
+- Enforce invariants in API authorization, database constraints, connector registration, websocket handlers, exports, search and background jobs. Test cross-tenant/cross-organization access plus transfer races and stale credential replay.
+
+### 10.1 Offline lease limits and fail-closed behavior
+- Maximum offline lease TTL: 15 minutes from last successful policy refresh. Policy may impose a shorter TTL; no longer TTL is allowed.
+- Offline mode permits only local read-only health and diagnostics explicitly named in signed cached policy. It never permits enrollment, policy/ownership mutation, session approval, remote input, shell, file/clipboard access, screen capture, process/service control or privileged action.
+- Lease is signed and bound to tenant, organization, device public key, policy version, capability set and expiry. Enforce elapsed time with monotonic clock and persist protected wall-clock high-water mark to detect rollback.
+- Reboot, loss of monotonic continuity, rollback, invalid signature/binding or expiry causes fail-closed behavior until online refresh.
+- On reconnect, apply revocations and policy updates before processing telemetry. Do not queue/replay privileged operations. Telemetry ingestion is idempotent and stale policy versions are rejected and audited.
+- Required tests: expiry boundary, suspend/resume, reboot, clock rollback, lease replay across devices, revocation during outage, reconnect ordering and duplicate event delivery.
+
+### 9.1 Connector egress and SSRF policy
+- No arbitrary URL fetch or user-controlled destination. Administrators provision named destinations with exact scheme, hostname, port and purpose.
+- Cloud destinations require exact hostname allowlisting and TLS validation. Resolve DNS for each new connection, validate every A/AAAA answer, reject mixed allowed/disallowed answer sets, pin selected IP per connection, and repeat validation after re-resolution.
+- Reject loopback, link-local, multicast, unspecified, reserved, IPv4-mapped IPv6 and metadata addresses by default. Do not follow redirects. Disable ambient proxies unless a managed proxy is explicitly configured and reviewed.
+- Private customer addresses are allowed only for explicitly provisioned on-premises endpoints with exact hostname/IP/CIDR, port and purpose allowlists. This does not authorize scanning, arbitrary RFC1918 access, metadata endpoints or redirect-based destination changes.
+- Test DNS rebinding, CNAME chains, dual-stack resolution, redirects, proxy injection and metadata IP blocking.
+
+### 12.1 Break-glass and recovery controls
+- MFA is never bypassed. Break-glass uses a separate identity with phishing-resistant MFA and customer-controlled offline recovery codes.
+- Activation requires two distinct authorized people, incident/ticket reference, explicit scope and a maximum 15-minute grant. Requester cannot approve own request; security contacts are notified.
+- Break-glass cannot disable audit, change tenant ownership, export secrets, bypass target-local consent or enable shell/file/screen-control capabilities. Every action is audited and reviewed within one business day.
+- Credential recovery requires identity proofing and two-person approval. Suspected key compromise requires immediate revoke/quarantine, session invalidation, fresh key generation and incident records.
+- Operational runbooks and automated tests are release prerequisites.
+
+### 13. Phase 0 status
+All controls above are normative design decisions, not implemented runtime controls. No local agent, remote session, connector egress, break-glass or production deployment is approved by this document. Phase 1 remains blocked pending independent re-review, exact-head CI, dependency-chain reconciliation and governance verification.
