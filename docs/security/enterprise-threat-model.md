@@ -150,3 +150,22 @@ The model assumes customer endpoints and networks may be compromised. Cloud and 
 - Repository policy: `SECURITY.md`, `GOVERNANCE.md`, and `AGENTS.md`
 
 ASVS is used as a security verification baseline; no certification or compliance status is claimed.
+
+## 10.1 Normative decisions for previously ambiguous controls
+
+### T08 — local consent principal
+The local consent authority is the authenticated interactive OS user on the enrolled device, not the agent service, MCP host, remote operator or an arbitrary local process. Consent requires a trusted local prompt and one-time binding to device key, OS user SID/UID, session ID, operator, exact capability set and expiry. Linux peer credentials and Windows named-pipe DACL/token/session validation are mandatory. Failure to establish the principal means deny.
+
+### T04/T05 — ownership invariants
+Device tenant and organization are immutable for an enrollment; connector credentials are tenant- and organization-bound. Transfer requires quarantine, revoke, retirement, fresh destination invitation, new device key and re-enrollment. Tenant transfer is prohibited as an in-place mutation. Partial transfer failure leaves the device quarantined. Add cross-tenant and cross-organization negative tests for every API, export, websocket and background-job path.
+
+### T15 — bounded offline authority
+Offline lease TTL is at most 15 minutes. Only signed-policy local read-only health/diagnostics may continue. No privileged or remote session capability is allowed offline. Bind lease to device, tenant, organization, policy version and capabilities; enforce monotonic elapsed time and persisted wall-clock high-water mark. Reboot, clock rollback, expiry, invalid binding or uncertain time fails closed. Apply revocations before accepting queued telemetry after reconnect; never replay privileged operations.
+
+### T11 — connector egress / SSRF
+Destinations must be explicitly provisioned by an administrator. Validate every DNS A/AAAA answer, reject mixed answer sets containing prohibited IPs, pin selected address per connection and revalidate on reconnect. Reject loopback, link-local, multicast, unspecified, reserved, IPv4-mapped IPv6 and metadata ranges. Disable redirects and ambient proxies. Permit private customer IPs only for exact preconfigured on-premises endpoint/port/purpose allowlists; never permit arbitrary private-network scanning or metadata access.
+
+### Break-glass / key recovery
+MFA bypass is prohibited. Emergency access requires phishing-resistant MFA, two distinct approvers, incident reference, explicit scope, 15-minute maximum grant and immutable audit; it cannot bypass local consent or grant shell/file/screen access. Recovery requires identity proofing and two-person approval. Suspected key compromise triggers revoke, quarantine, session invalidation and fresh key generation. Every activation and recovery is reviewed within one business day.
+
+These are design requirements only. They are not evidence of implementation or verification; implementation gates remain open until tests and operational evidence exist.
