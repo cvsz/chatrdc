@@ -37,7 +37,11 @@ SKIPPED_DIRS = {
 
 def _is_skipped_dir(path: Path, root: Path = ROOT) -> bool:
     try:
-        relative = path.relative_to(root.resolve())
+        # Resolve both sides before comparing. On Windows, TemporaryDirectory
+        # may expose a short/aliased path while Path.resolve() returns its
+        # canonical form; comparing one resolved path to one lexical path
+        # incorrectly classifies every Markdown file as outside the root.
+        relative = path.resolve().relative_to(root.resolve())
     except ValueError:
         return True
     return any(part in SKIPPED_DIRS for part in relative.parts)
